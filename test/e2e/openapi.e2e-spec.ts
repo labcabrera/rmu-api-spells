@@ -3,7 +3,7 @@ import request from 'supertest';
 import { configureOpenApi } from '../../src/bootstrap/openapi.js';
 import { startApp, type E2eApp } from './support/app.js';
 
-type Operation = { security?: unknown[]; responses: Record<string, unknown> };
+type Operation = { security?: unknown[]; parameters?: unknown[]; responses: Record<string, unknown> };
 type Document = { paths: Record<string, Record<string, Operation>>; components: { schemas: Record<string, unknown> } };
 
 // The OpenAPI document describes what the API answers (spec 021, block D).
@@ -33,9 +33,21 @@ describe('OpenAPI', () => {
     expect(nested).toEqual([]);
   });
 
-  it('documents the health check without security', () => {
-    expect(doc.paths['/v1/health'].get.security).toBeUndefined();
-    expect(doc.paths['/v1/spells'].get.security).toEqual([{ oauth2: [], 'access-token': [] }]);
+  // The health check and the info are operational endpoints: they are left out of the contract, where every operation needs a token.
+  it('documents every operation with security and leaves the health check and the info out', () => {
+    expect(doc.paths['/v1/health']).toBeUndefined();
+    expect(doc.paths['/v1/info']).toBeUndefined();
+    for (const methods of Object.values(doc.paths)) {
+      for (const operation of Object.values(methods)) expect(operation.security).toEqual([{ oauth2: [], 'access-token': [] }]);
+    }
+  });
+
+  it('documents the Location of the creations and no Authorization parameter', () => {
+    for (const path of ['/v1/spells', '/v1/spell-lists']) {
+      const created = doc.paths[path].post.responses['201'] as { headers?: Record<string, unknown> };
+      expect(Object.keys(created.headers ?? {})).toEqual(['Location']);
+      expect(doc.paths[path].post.parameters ?? []).toEqual([]);
+    }
   });
 
   it('documents 201 for the creations and 204 for the deletions', () => {

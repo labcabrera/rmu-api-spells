@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { KeyValue } from '../../../domain/entities/key-value.js';
 
+@ApiSchema({ description: 'A value by its key.' })
 export class KeyValueDto {
   @ApiProperty({ description: 'Key code', example: 'foo' })
   key: string;

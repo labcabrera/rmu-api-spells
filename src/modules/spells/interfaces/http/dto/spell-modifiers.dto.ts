@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Min, ValidateNested } from 'class-validator';
 import { SpellModifiers } from '../../../domain/value-objects/spell-modifiers.vo.js';
@@ -13,58 +13,71 @@ import { SpellResistanceDto } from './spell-resistance.dto.js';
  * How a spell is cast and what it reaches (spec 028). Every field is optional. In a PATCH, a field that is sent
  * replaces the stored one (null clears it) and the others stay.
  */
+@ApiSchema({
+  description: 'How a spell is cast and what it reaches: type, cost, range, area, duration and resistance roll. Every field is optional.',
+})
 export class SpellModifiersDto {
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Type code as printed in the book', example: 'Fm' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Type code of the spell: the letter of its type (E, F, I, U or A) and, optionally, the one of its subtype (b, d, m or s)',
+    example: 'Fm',
+  })
   @IsOptional()
   @IsString()
   @Matches(/^[EFIUA][bdms]?$/)
   typeCode: string | null;
 
-  @ApiPropertyOptional({ type: String, enum: SPELL_TYPES, nullable: true, example: 'elemental' })
+  @ApiPropertyOptional({ type: String, enum: SPELL_TYPES, nullable: true, description: 'Type of the spell', example: 'elemental' })
   @IsOptional()
   @IsIn(SPELL_TYPES)
   type: SpellType | null;
 
-  @ApiPropertyOptional({ type: String, enum: SPELL_SUBTYPES, nullable: true, example: 'ball' })
+  @ApiPropertyOptional({ type: String, enum: SPELL_SUBTYPES, nullable: true, description: 'Subtype of the spell', example: 'ball' })
   @IsOptional()
   @IsIn(SPELL_SUBTYPES)
   subtype: SpellSubtype | null;
 
-  @ApiPropertyOptional({ type: Boolean, description: 'Instantaneous (*)', example: false })
+  @ApiPropertyOptional({ type: Boolean, description: 'Instantaneous spell', example: false })
   @IsOptional()
   @IsBoolean()
   instant: boolean | undefined;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Power points it costs: null is the level, 0 for the spells marked •' })
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Power points it costs: null is the level of the spell, 0 for the spells that cost none',
+    example: null,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   powerPoints: number | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Set of spells cast together (‡)', example: null })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Name of the set of spells it is cast together with', example: null })
   @IsOptional()
   @IsString()
   setGroup: string | null;
 
-  @ApiPropertyOptional({ type: SpellRangeDto, nullable: true })
+  @ApiPropertyOptional({ type: SpellRangeDto, nullable: true, description: 'Range of the spell' })
   @IsOptional()
   @ValidateNested()
   @Type(() => SpellRangeDto)
   range: SpellRangeDto | null;
 
-  @ApiPropertyOptional({ type: SpellAreaDto, nullable: true })
+  @ApiPropertyOptional({ type: SpellAreaDto, nullable: true, description: 'Area of effect of the spell' })
   @IsOptional()
   @ValidateNested()
   @Type(() => SpellAreaDto)
   area: SpellAreaDto | null;
 
-  @ApiPropertyOptional({ type: SpellDurationDto, nullable: true })
+  @ApiPropertyOptional({ type: SpellDurationDto, nullable: true, description: 'Duration of the spell' })
   @IsOptional()
   @ValidateNested()
   @Type(() => SpellDurationDto)
   duration: SpellDurationDto | null;
 
-  @ApiPropertyOptional({ type: SpellResistanceDto, nullable: true })
+  @ApiPropertyOptional({ type: SpellResistanceDto, nullable: true, description: 'Resistance roll of the target' })
   @IsOptional()
   @ValidateNested()
   @Type(() => SpellResistanceDto)
