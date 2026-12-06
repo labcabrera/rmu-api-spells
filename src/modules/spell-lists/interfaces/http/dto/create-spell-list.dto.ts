@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsNotEmpty, IsOptional, IsString, ValidateIf } from 'class-validator';
 import { CreateSpellListCommand } from '../../../application/cqrs/commands/create-spell-list.command.js';
 import { LIST_TYPES, type ListType } from '../../../domain/value-objects/list-type.vo.js';
@@ -6,8 +6,9 @@ import { REALM_TYPES, type RealmType } from '../../../domain/value-objects/realm
 import type { AccessType } from '../../../../shared/domain/entities/access-type.js';
 import { ENTITY_SOURCES, type EntitySource } from '../../../../shared/domain/entities/entity-source.js';
 
+@ApiSchema({ description: 'The data of a new spell list.' })
 export class CreateSpellListDto {
-  @ApiProperty({ description: 'Name of the spell list', example: 'Some name' })
+  @ApiProperty({ description: 'Name of the spell list', example: 'Fire Law' })
   @IsString()
   @IsNotEmpty()
   name: string;
@@ -15,7 +16,7 @@ export class CreateSpellListDto {
   @ApiProperty({
     type: [String],
     enum: REALM_TYPES,
-    description: 'Realms of the list: one, or two for the base lists of a hybrid profession (spec 028)',
+    description: 'Realms of the list: one, or two for the base lists of a hybrid profession. Needed unless the deprecated `realm` is sent',
     example: ['channeling'],
     required: false,
   })
@@ -27,12 +28,17 @@ export class CreateSpellListDto {
   @ValidateIf((dto: CreateSpellListDto) => dto.realm === undefined || dto.realms !== undefined)
   realms: RealmType[] | undefined;
 
-  @ApiProperty({ type: String, enum: REALM_TYPES, description: 'Deprecated (spec 028): use `realms`', required: false, deprecated: true })
+  @ApiProperty({ type: String, enum: REALM_TYPES, description: 'Deprecated: use `realms`', required: false, deprecated: true })
   @IsIn(REALM_TYPES)
   @IsOptional()
   realm: RealmType | undefined;
 
-  @ApiProperty({ type: String, enum: LIST_TYPES, description: 'Type of the spell list', example: 'open' })
+  @ApiProperty({
+    type: String,
+    enum: LIST_TYPES,
+    description: 'Type of the spell list: a `base` list belongs to a profession',
+    example: 'open',
+  })
   @IsIn(LIST_TYPES)
   type: ListType;
 
@@ -41,19 +47,24 @@ export class CreateSpellListDto {
   @IsOptional()
   code: string | null;
 
-  @ApiProperty({ type: String, description: 'Spell Law section of a book list', required: false, example: '7.2' })
+  @ApiProperty({ type: String, description: 'Section of the rulebook a book list comes from', required: false, example: '7.2' })
   @IsString()
   @IsOptional()
   bookSection: string | null;
 
-  @ApiProperty({ type: String, description: 'Profession id associated with the list', required: false, example: 'prof-123' })
+  @ApiProperty({
+    type: String,
+    description: 'Id of the profession of a `base` list, in the Core API: needed for a base list and not allowed in the others',
+    required: false,
+    example: 'magician',
+  })
   @IsString()
   @IsOptional()
   professionId: string | null;
 
   @ApiProperty({
     type: String,
-    description: 'Access type of the spell list',
+    description: 'Who reads the list and its spells: everybody (`public`) or only its owner (`private`); `public` when omitted',
     required: false,
     example: 'public',
     enum: ['public', 'private'],
@@ -67,7 +78,7 @@ export class CreateSpellListDto {
     type: String,
     description: 'Description of the spell list',
     required: false,
-    example: 'A detailed description of the spell list with all its features and spells',
+    example: 'Spells that create and control fire',
   })
   @IsString()
   @IsOptional()
@@ -77,7 +88,7 @@ export class CreateSpellListDto {
     type: String,
     description: 'Image URL of the spell list',
     required: false,
-    example: 'https://example.com/images/spell-lists/some-spell-list.jpg',
+    example: 'https://example.com/images/spell-lists/fire-law.jpg',
   })
   @IsString()
   @IsOptional()
@@ -86,7 +97,7 @@ export class CreateSpellListDto {
   @ApiPropertyOptional({
     type: String,
     enum: ENTITY_SOURCES,
-    description: 'Origin of the list (spec 063): `system` (rulebook) is for admins only; `user` when omitted',
+    description: 'Origin of the list: `system` (rulebook) is for admins only; `user` when omitted',
     example: 'user',
   })
   @IsIn(ENTITY_SOURCES)

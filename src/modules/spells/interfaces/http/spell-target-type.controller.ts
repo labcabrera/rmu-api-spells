@@ -9,8 +9,12 @@ import { SPELL_TARGET_TYPES } from '../../domain/value-objects/spell-area.vo.js'
 @ApiTags('Target types')
 export class SpellTargetTypeController {
   @Get()
-  @ApiOperation({ operationId: 'findSpellTargetTypes', summary: 'Find spell target types' })
-  @ApiOkResponse({ type: [String], description: 'Success' })
+  @ApiOperation({
+    operationId: 'findSpellTargetTypes',
+    summary: 'List the spell target types',
+    description: 'Returns the kinds of target the area of a spell may name in `targetTypes`, such as `person`, `item` or `location`.',
+  })
+  @ApiOkResponse({ type: [String], description: 'The target types, as a list of codes' })
   @ApiErrors()
   findTargetTypes(): string[] {
     return SPELL_TARGET_TYPES;

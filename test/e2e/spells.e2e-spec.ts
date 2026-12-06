@@ -44,6 +44,17 @@ describe('Spells (e2e)', () => {
     return res.body as SpellBody;
   };
 
+  it('answers the creation with the Location of the new spell, relative to the request', async () => {
+    const res = await request(e2e.server)
+      .post('/v1/spells')
+      .set('Authorization', e2e.auth('owner'))
+      .send(spellBody(listId, { name: 'Located spell' }))
+      .expect(201);
+    const { id } = res.body as SpellBody;
+    expect(res.headers.location).toBe(`spells/${id}`);
+    await request(e2e.server).get(`/v1/spells/${id}`).set('Authorization', e2e.auth('owner')).expect(200);
+  });
+
   it('rejects a request without a token', async () => {
     await request(e2e.server).get('/v1/spells').expect(401);
   });

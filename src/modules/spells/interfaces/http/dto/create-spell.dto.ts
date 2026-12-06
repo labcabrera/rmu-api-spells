@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsString, IsNotEmpty, IsOptional, IsInt, IsIn, IsDefined, IsObject, Min, ValidateNested } from 'class-validator';
 import type { SpellEffect } from '../../../domain/value-objects/spell-effect.vo.js';
@@ -8,38 +8,48 @@ import { SpellAlchemyDto } from './spell-alchemy.dto.js';
 import type { AccessType } from '../../../../shared/domain/entities/access-type.js';
 import { ENTITY_SOURCES, type EntitySource } from '../../../../shared/domain/entities/entity-source.js';
 
+@ApiSchema({ description: 'The data of a new spell.' })
 export class CreateSpellDto {
-  @ApiProperty({ description: 'Id of the spell list: one of the lists of the user (or any list for an admin)' })
+  @ApiProperty({
+    description: 'Id of the spell list: one of the lists of the user (or any list for an admin)',
+    example: '7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f',
+  })
   @IsString()
   @IsNotEmpty()
   spellListId: string;
 
-  @ApiProperty({ description: 'Name of the spell', example: 'Some name' })
+  @ApiProperty({ description: 'Name of the spell', example: 'Fire Bolt' })
   @IsString()
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ description: 'Level of the spell', example: 1 })
+  @ApiProperty({ description: 'Level of the spell', example: 1, minimum: 1 })
   @IsInt()
   @Min(1)
   level: number;
 
-  @ApiProperty({ description: 'Modifiers for the spell', type: SpellModifiersDto })
+  @ApiProperty({ description: 'How the spell is cast and what it reaches; what is not sent stays empty', type: SpellModifiersDto })
   @IsDefined()
   @IsObject()
   @ValidateNested()
   @Type(() => SpellModifiersDto)
   modifiers: SpellModifiersDto;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Id of the spell it is a variant of ("as X, but…")' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Id of the spell it is a variant of ("as X, but…"), which must exist',
+    example: null,
+  })
   @IsOptional()
   @IsString()
   basedOn: string | null | undefined;
 
   @ApiPropertyOptional({
     type: 'array',
-    items: { type: 'object' },
-    description: 'What the spell does to its targets (spec 028): attack, critical, damage, heal, condition, modifier, afflict, cure…',
+    items: { type: 'object', description: 'One effect of the spell' },
+    description:
+      'What the spell does to its targets: a list of objects, each with its `kind` (attack, critical, damage, heal, condition, modifier, afflict, cure, dispel, protection, summon, movement, information, creation, illusion, transformation or narrative), `appliesTo` (self, target or area), `requiresFailedRr` and the fields of its kind',
   })
   @IsOptional()
   @IsArray()
@@ -49,7 +59,7 @@ export class CreateSpellDto {
   @ApiPropertyOptional({
     type: () => SpellAlchemyDto,
     nullable: true,
-    description: 'Alchemy metadata (spec 064): how the spell is embedded in an item; null or missing if it is not alchemical',
+    description: 'Alchemy data: how the spell is embedded in an item; null or missing if it is not alchemical',
   })
   @IsOptional()
   @IsObject()
@@ -57,7 +67,13 @@ export class CreateSpellDto {
   @Type(() => SpellAlchemyDto)
   alchemy?: SpellAlchemyDto | null;
 
-  @ApiProperty({ type: String, description: 'Access type of the spell', required: false, example: 'public', enum: ['public', 'private'] })
+  @ApiProperty({
+    type: String,
+    description: 'Access type of the spell; who reads a spell depends on its list. `public` when omitted',
+    required: false,
+    example: 'public',
+    enum: ['public', 'private'],
+  })
   @IsString()
   @IsIn(['public', 'private'])
   @IsOptional()
@@ -67,7 +83,7 @@ export class CreateSpellDto {
     type: String,
     description: 'Description of the spell',
     required: false,
-    example: 'A detailed description of the spell with all its features and effects',
+    example: 'A bolt of fire shot at one target',
   })
   @IsString()
   @IsOptional()
@@ -78,7 +94,7 @@ export class CreateSpellDto {
     description: 'Image URL of the spell; without one it shows the image of its list',
     required: false,
     nullable: true,
-    example: 'https://example.com/images/spells/some-spell.jpg',
+    example: 'https://example.com/images/spells/fire-bolt.jpg',
   })
   @IsString()
   @IsOptional()
@@ -87,7 +103,7 @@ export class CreateSpellDto {
   @ApiPropertyOptional({
     type: String,
     enum: ENTITY_SOURCES,
-    description: 'Ignored (spec 063): a spell takes the origin of its list',
+    description: 'Ignored: a spell takes the origin of its list',
     example: 'user',
   })
   @IsIn(ENTITY_SOURCES)

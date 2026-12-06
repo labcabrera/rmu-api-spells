@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { SpellModifiersDto } from './spell-modifiers.dto.js';
@@ -8,8 +8,9 @@ import type { SpellEffect } from '../../../domain/value-objects/spell-effect.vo.
 import type { AccessType } from '../../../../shared/domain/entities/access-type.js';
 import { ENTITY_SOURCES, type EntitySource } from '../../../../shared/domain/entities/entity-source.js';
 
+@ApiSchema({ description: 'The fields of a spell to change: the ones that are not sent stay as they are.' })
 export class UpdateSpellDto {
-  @ApiPropertyOptional({ type: String, description: 'Name of the spell', example: 'Fireball' })
+  @ApiPropertyOptional({ type: String, description: 'Name of the spell', example: 'Fire Bolt' })
   @IsString()
   @IsNotEmpty()
   @IsOptional()
@@ -44,9 +45,8 @@ export class UpdateSpellDto {
 
   @ApiPropertyOptional({
     type: 'array',
-    items: { type: 'object' },
-    description:
-      'What the spell does to its targets (spec 028): attack, critical, damage, heal, condition, modifier, afflict, cure…: the list sent replaces every effect',
+    items: { type: 'object', description: 'One effect of the spell' },
+    description: 'What the spell does to its targets, as in the creation: the list sent replaces every effect',
   })
   @IsOptional()
   @IsArray()
@@ -56,7 +56,7 @@ export class UpdateSpellDto {
   @ApiPropertyOptional({
     type: () => SpellAlchemyDto,
     nullable: true,
-    description: 'Alchemy metadata (spec 064): the object sent replaces the stored one, null clears it',
+    description: 'Alchemy data: the object sent replaces the stored one, null clears it',
   })
   @IsOptional()
   @IsObject()
@@ -64,7 +64,13 @@ export class UpdateSpellDto {
   @Type(() => SpellAlchemyDto)
   alchemy?: SpellAlchemyDto | null;
 
-  @ApiProperty({ type: String, description: 'Access type of the spell', required: false, example: 'public', enum: ['public', 'private'] })
+  @ApiProperty({
+    type: String,
+    description: 'Access type of the spell; who reads a spell depends on its list',
+    required: false,
+    example: 'public',
+    enum: ['public', 'private'],
+  })
   @IsString()
   @IsIn(['public', 'private'])
   @IsOptional()
@@ -74,7 +80,7 @@ export class UpdateSpellDto {
     type: String,
     nullable: true,
     description: 'Description of the spell: an empty string or null clears it',
-    example: 'A detailed description of the fireball spell',
+    example: 'A bolt of fire shot at one target',
   })
   @IsString()
   @IsOptional()
@@ -84,7 +90,7 @@ export class UpdateSpellDto {
     type: String,
     nullable: true,
     description: 'Image URL of the spell: an empty string or null clears it',
-    example: 'https://example.com/images/spells/fireball.jpg',
+    example: 'https://example.com/images/spells/fire-bolt.jpg',
   })
   @IsString()
   @IsOptional()
@@ -94,14 +100,17 @@ export class UpdateSpellDto {
     type: String,
     enum: ENTITY_SOURCES,
     description:
-      'Origin of a spell without a list (spec 063), admin only for `system`. A spell of a list follows it: sending it is a 400 (spell-source-follows-list)',
+      'Origin of a spell whose list no longer exists, admin only for `system`. A spell of a list follows it: sending it is a 400 (spell-source-follows-list)',
     example: 'user',
   })
   @IsIn(ENTITY_SOURCES)
   @IsOptional()
   entitySource?: EntitySource;
 
-  @ApiPropertyOptional({ description: 'Version the client read (from the GET); a different stored version is a 409', example: 3 })
+  @ApiPropertyOptional({
+    description: 'Version the client read; when the stored one is different the answer is 409 `version-conflict`',
+    example: 3,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)

@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 
+@ApiSchema({ description: 'Where a page is in the whole result of a search.' })
 export class PaginationDto {
   @ApiProperty({
     description: 'Current page number',
