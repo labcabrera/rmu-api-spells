@@ -1,3 +1,16 @@
+# [0.3.0](https://github.com/labcabrera/rmu-api-spells/compare/0.2.0...0.3.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** update mongoose to 9.13.2 ([ed3c3a7](https://github.com/labcabrera/rmu-api-spells/commit/ed3c3a7fbd43a485b8ba230b38abd4e78cdbb1a8))
+
+
+### Features
+
+* openapi 3.1 contract with descriptions, tags and location ([ecb97a7](https://github.com/labcabrera/rmu-api-spells/commit/ecb97a7df2041f8e796d7b7e7a372f7257b9433a))
+* opentelemetry traces, metrics and logs pushed over otlp ([99414b3](https://github.com/labcabrera/rmu-api-spells/commit/99414b3899266ca578bb5d162560cd758ea437ed))
+
 # [0.2.0](https://github.com/labcabrera/rmu-api-spells/compare/0.1.0...0.2.0) (2026-11-11)
 
 
