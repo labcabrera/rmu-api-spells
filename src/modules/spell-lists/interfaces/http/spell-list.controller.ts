@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
+import { ApiCreated } from '../../../shared/interfaces/http/created-location.js';
 import { ApiErrors } from '../../../shared/interfaces/http/api-errors.decorator.js';
 import type { AuthenticatedUser } from '../../../shared/interfaces/http/authenticated-request.js';
 import { CurrentUser } from '../../../shared/interfaces/http/current-user.decorator.js';
@@ -19,7 +20,7 @@ import { CatalogPagedQueryDto } from '../../../shared/interfaces/http/dto/paged-
 
 @UseGuards(JwtAuthGuard)
 @Controller('v1/spell-lists')
-@ApiTags('Spell Lists')
+@ApiTags('Spell lists')
 export class SpellListController {
   constructor(
     private commandBus: CommandBus,
@@ -27,8 +28,13 @@ export class SpellListController {
   ) {}
 
   @Get(':id')
-  @ApiOperation({ operationId: 'findSpellListById', summary: 'Find spell list by id' })
-  @ApiOkResponse({ type: SpellListDto, description: 'Success' })
+  @ApiOperation({
+    operationId: 'findSpellListById',
+    summary: 'Get a spell list',
+    description: 'Returns one spell list. A private list is read only by its owner and by an administrator.',
+  })
+  @ApiParam({ name: 'id', description: 'Id of the spell list', example: '7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f' })
+  @ApiOkResponse({ type: SpellListDto, description: 'The spell list' })
   @ApiErrors({ 403: 'Not readable by the user', 404: 'Spell list not found' })
   async findById(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const userId = user.id;
@@ -40,8 +46,15 @@ export class SpellListController {
 
   @Get('')
   // The lists are a catalog loaded whole (171 in the books), so the page goes up to 1000 (spec 056).
-  @ApiOperation({ operationId: 'findSpellLists', summary: 'Find spell lists by RSQL' })
-  @ApiOkResponse({ type: SpellListPageDto, description: 'Success' })
+  @ApiOperation({
+    operationId: 'findSpellLists',
+    summary: 'Search spell lists',
+    description:
+      'Returns a page of the spell lists the user can read, sorted by name: the public ones and their own, or all of them for ' +
+      'an administrator. `q` filters them with an RSQL expression. A page takes up to 1000 lists, so a client can load the ' +
+      'whole catalog at once.',
+  })
+  @ApiOkResponse({ type: SpellListPageDto, description: 'A page of spell lists, with the totals of the search' })
   @ApiErrors({ 400: 'Invalid RSQL query' })
   async find(@Query() dto: CatalogPagedQueryDto, @CurrentUser() user: AuthenticatedUser) {
     const userId: string = user.id;
@@ -54,10 +67,16 @@ export class SpellListController {
 
   @Post('')
   @ApiBody({ type: CreateSpellListDto })
-  @ApiOperation({ operationId: 'createSpellList', summary: 'Create a new spell list' })
-  @ApiCreatedResponse({ type: SpellListDto, description: 'Created' })
+  @ApiOperation({
+    operationId: 'createSpellList',
+    summary: 'Create a spell list',
+    description:
+      'Creates a spell list owned by the user, without spells. Its name must be unique among the lists of the user. A base ' +
+      'list needs the profession it belongs to, and only an administrator creates a `system` list.',
+  })
+  @ApiCreated(SpellListDto, 'The spell list that was created')
   @ApiErrors({
-    400: 'Bad request, invalid data',
+    400: 'Invalid data, such as a base list without a profession or two equal realms (invalid-realms)',
     403: 'The user cannot create lists, or asks for `system` without being an admin (system-entity-admin-only)',
     409: 'The user already has a list with that name (name-in-use)',
   })
@@ -70,8 +89,15 @@ export class SpellListController {
   }
 
   @Patch(':id')
-  @ApiOperation({ operationId: 'updateSpellList', summary: 'Update spell list' })
-  @ApiOkResponse({ type: SpellListDto, description: 'Success' })
+  @ApiOperation({
+    operationId: 'updateSpellList',
+    summary: 'Update a spell list',
+    description:
+      'Changes the fields that are sent and keeps the others. Only the owner of the list or an administrator changes it, and ' +
+      'only an administrator changes a `system` list. When the origin of the list changes, its spells take the new one.',
+  })
+  @ApiParam({ name: 'id', description: 'Id of the spell list', example: '7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f' })
+  @ApiOkResponse({ type: SpellListDto, description: 'The spell list after the change' })
   @ApiErrors({
     400: 'Bad request, invalid data',
     403: 'Not the owner or an admin (system entities: admin only)',
@@ -86,8 +112,15 @@ export class SpellListController {
 
   @Delete(':id')
   @HttpCode(204)
-  @ApiNoContentResponse({ description: 'Deleted' })
-  @ApiOperation({ operationId: 'deleteSpellList', summary: 'Delete spell list by id' })
+  @ApiNoContentResponse({ description: 'The spell list was deleted' })
+  @ApiOperation({
+    operationId: 'deleteSpellList',
+    summary: 'Delete a spell list',
+    description:
+      'Deletes a spell list that has no spells. Only its owner or an administrator deletes it, and only an administrator ' +
+      'deletes a `system` list.',
+  })
+  @ApiParam({ name: 'id', description: 'Id of the spell list', example: '7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f' })
   @ApiErrors({
     403: 'Not the owner or an admin (system entities: admin only)',
     404: 'Spell list not found',

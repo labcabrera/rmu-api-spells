@@ -84,6 +84,20 @@ describe('Spell lists (e2e)', () => {
       ]);
     });
 
+    it('answers the creation with the Location of the new list, relative to the request', async () => {
+      const res = await request(e2e.server)
+        .post('/v1/spell-lists')
+        .set('Authorization', e2e.auth('owner'))
+        .send(spellListBody({ name: 'Located list' }))
+        .expect(201);
+      const { id } = res.body as SpellListBody;
+      expect(res.headers.location).toBe(`spell-lists/${id}`);
+      // Resolved against the address of the request, whatever prefix the gateway serves the API under.
+      const resolved = new URL(res.headers.location, 'http://localhost/api/spells/v1/spell-lists');
+      expect(resolved.pathname).toBe(`/api/spells/v1/spell-lists/${id}`);
+      await request(e2e.server).get(`/v1/spell-lists/${id}`).set('Authorization', e2e.auth('owner')).expect(200);
+    });
+
     it('publishes the whole spell list in the event, with the owner', async () => {
       takeTopics(e2e.events);
       const list = await create('owner', { name: 'Event list' });

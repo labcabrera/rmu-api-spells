@@ -1,0 +1,1652 @@
+openapi: 3.1.0
+paths:
+  /v1/alchemy-tables:
+    get:
+      description: Returns the ten alchemical failure tables (rows by failure roll, with the serendipity results) and the cost multipliers of the power levels. Needs the `rmu-treasure-law` group, or an administrator.
+      operationId: getAlchemyTables
+      parameters: []
+      responses:
+        "200":
+          description: The alchemy tables
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlchemyTablesDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The user has no Treasure Law access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The alchemy tables have not been imported (alchemy-tables-not-found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the alchemy tables
+      tags:
+        - Alchemy tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spell-lists/{id}:
+    get:
+      description: Returns one spell list. A private list is read only by its owner and by an administrator.
+      operationId: findSpellListById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Id of the spell list
+          schema:
+            type: string
+            examples:
+              - 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+      responses:
+        "200":
+          description: The spell list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellListDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Not readable by the user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Spell list not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get a spell list
+      tags:
+        - Spell lists
+      security:
+        - oauth2: []
+          access-token: []
+    patch:
+      description: Changes the fields that are sent and keeps the others. Only the owner of the list or an administrator changes it, and only an administrator changes a `system` list. When the origin of the list changes, its spells take the new one.
+      operationId: updateSpellList
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Id of the spell list
+          schema:
+            type: string
+            examples:
+              - 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSpellListDto"
+      responses:
+        "200":
+          description: The spell list after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellListDto"
+        "400":
+          description: Bad request, invalid data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: "Not the owner or an admin (system entities: admin only)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Spell list not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: Stale version (version-conflict) or name in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Update a spell list
+      tags:
+        - Spell lists
+      security:
+        - oauth2: []
+          access-token: []
+    delete:
+      description: Deletes a spell list that has no spells. Only its owner or an administrator deletes it, and only an administrator deletes a `system` list.
+      operationId: deleteSpellList
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Id of the spell list
+          schema:
+            type: string
+            examples:
+              - 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+      responses:
+        "204":
+          description: The spell list was deleted
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: "Not the owner or an admin (system entities: admin only)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Spell list not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: The spell list still has spells (has-spells)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Delete a spell list
+      tags:
+        - Spell lists
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spell-lists:
+    get:
+      description: "Returns a page of the spell lists the user can read, sorted by name: the public ones and their own, or all of them for an administrator. `q` filters them with an RSQL expression. A page takes up to 1000 lists, so a client can load the whole catalog at once."
+      operationId: findSpellLists
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: RSQL search expression
+          schema:
+            type: string
+            examples:
+              - name=re=fire
+        - name: page
+          required: true
+          in: query
+          description: Page to return, from 0
+          schema:
+            minimum: 0
+            default: 0
+            type: number
+            examples:
+              - 0
+        - name: size
+          required: true
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 1000
+            default: 10
+            type: number
+            examples:
+              - 10
+      responses:
+        "200":
+          description: A page of spell lists, with the totals of the search
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellListPageDto"
+        "400":
+          description: Invalid RSQL query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Search spell lists
+      tags:
+        - Spell lists
+      security:
+        - oauth2: []
+          access-token: []
+    post:
+      description: Creates a spell list owned by the user, without spells. Its name must be unique among the lists of the user. A base list needs the profession it belongs to, and only an administrator creates a `system` list.
+      operationId: createSpellList
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSpellListDto"
+      responses:
+        "201":
+          description: The spell list that was created
+          headers:
+            Location:
+              description: Address of what was created, as a reference relative to the address of the request
+              schema:
+                type: string
+                examples:
+                  - spell-lists/7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellListDto"
+        "400":
+          description: Invalid data, such as a base list without a profession or two equal realms (invalid-realms)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The user cannot create lists, or asks for `system` without being an admin (system-entity-admin-only)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: The user already has a list with that name (name-in-use)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Create a spell list
+      tags:
+        - Spell lists
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spells/{id}:
+    get:
+      description: "Returns one spell. It is read by whoever reads its list: a spell of a private list, only by the owner of the list."
+      operationId: findSpellById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Id of the spell
+          schema:
+            type: string
+            examples:
+              - 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+      responses:
+        "200":
+          description: The spell
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Not readable by the user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Spell not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get a spell
+      tags:
+        - Spells
+      security:
+        - oauth2: []
+          access-token: []
+    patch:
+      description: Changes the fields that are sent and keeps the others. Only the owner of its list or an administrator changes a spell. Sending another `spellListId` moves the spell to that list, which the user must also be able to change.
+      operationId: updateSpell
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Id of the spell
+          schema:
+            type: string
+            examples:
+              - 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSpellDto"
+      responses:
+        "200":
+          description: The spell after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellDto"
+        "400":
+          description: Invalid data (invalid-effect, unknown-effect-status, invalid-based-on), or `entitySource` on a spell of a list (spell-source-follows-list)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: "Not the owner or an admin (system entities: admin only)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Spell not found, or the list it moves to does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: Stale version (version-conflict)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Update a spell
+      tags:
+        - Spells
+      security:
+        - oauth2: []
+          access-token: []
+    delete:
+      description: Deletes a spell. Only the owner of its list or an administrator deletes it.
+      operationId: deleteSpell
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Id of the spell
+          schema:
+            type: string
+            examples:
+              - 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+      responses:
+        "204":
+          description: The spell was deleted
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: "Not the owner or an admin (system entities: admin only)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Spell not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Delete a spell
+      tags:
+        - Spells
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spells:
+    get:
+      description: Returns a page of the spells of the lists the user can read, sorted by name and level. `q` filters them with an RSQL expression, such as `spellListId==<id>` for the spells of one list.
+      operationId: findSpells
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: RSQL search expression
+          schema:
+            type: string
+            examples:
+              - name=re=fire
+        - name: page
+          required: true
+          in: query
+          description: Page to return, from 0
+          schema:
+            minimum: 0
+            default: 0
+            type: number
+            examples:
+              - 0
+        - name: size
+          required: true
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            type: number
+            examples:
+              - 10
+      responses:
+        "200":
+          description: A page of spells, with the totals of the search
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellPageDto"
+        "400":
+          description: Invalid RSQL query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Search spells
+      tags:
+        - Spells
+      security:
+        - oauth2: []
+          access-token: []
+    post:
+      description: Adds a spell to a spell list, which only the owner of the list or an administrator does. The spell takes the origin of its list. The statuses its effects name are checked against the effect types of the Core API.
+      operationId: createSpell
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSpellDto"
+      responses:
+        "201":
+          description: The spell that was created
+          headers:
+            Location:
+              description: Address of what was created, as a reference relative to the address of the request
+              schema:
+                type: string
+                examples:
+                  - spell-lists/7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellDto"
+        "400":
+          description: "Invalid data: an effect of the wrong shape (invalid-effect), a status that is not an effect type (unknown-effect-status) or a `basedOn` spell that does not exist (invalid-based-on)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: "Not the owner of the list or an admin (system lists: admin only)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Spell list not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Create a spell
+      tags:
+        - Spells
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/target-types:
+    get:
+      description: Returns the kinds of target the area of a spell may name in `targetTypes`, such as `person`, `item` or `location`.
+      operationId: findSpellTargetTypes
+      parameters: []
+      responses:
+        "200":
+          description: The target types, as a list of codes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: List the spell target types
+      tags:
+        - Target types
+      security:
+        - oauth2: []
+          access-token: []
+info:
+  title: RMU Spells API
+  description: |-
+    The Spells API keeps the spell catalog of RMU Engine: the spell lists, the spells of each list and the alchemy tables.
+    RMU Engine is an online assistant for the Rolemaster Unified role-playing game: a fan project, not affiliated with
+    Iron Crown Enterprises.
+
+    ## What it offers
+
+    - **Spell lists**: the lists a character learns spells from, each with its realms (one, or two for a hybrid
+      profession), its type (open, closed, base or evil) and, for a base list, its profession.
+    - **Spells**: the spells of a list, with their level, how they are cast (type, power points, range, area, duration,
+      resistance roll), what they do to their targets and, for the alchemical ones, how they are embedded in an item.
+    - **Target types**: the kinds of target the area of a spell may name.
+    - **Alchemy tables**: the tables of the failures of an alchemical spell and the cost multipliers of the power levels.
+
+    The professions and the catalog of effect types belong to the Core API. The statuses a spell names in its effects are
+    checked against that catalog when the spell is saved.
+
+    ## Access
+
+    Every operation needs an access token of the RMU realm of Keycloak. A list is public or private: everybody reads a
+    public one, and a private one is read by its owner. A spell follows its list, in who reads it and in who changes it.
+    A user (`rmu-user`) creates lists and changes the ones they own. The lists that come from the rulebooks (`system`)
+    are changed only by an administrator (`rmu-admin`), who reaches everything. The alchemy tables need the
+    `rmu-treasure-law` group.
+
+    ## Conventions
+
+    - **Search**: collections take `q`, an RSQL expression (`==`, `!=`, `<`, `<=`, `>`, `>=`, `=in=`, `=out=`,
+      `=re=` for a case-insensitive contains; `;` is and, `,` is or).
+    - **Paging**: `page` and `size`, up to 100 spells and up to 1000 spell lists, which clients load whole.
+    - **Errors**: `{ statusCode, error, code, message, timestamp, path }`. `code` is stable and meant for clients.
+    - **Concurrent changes**: stored entities carry a `version`. A `PATCH` may send the one it read, and gets 409
+      `version-conflict` when the entity has changed since.
+    - **Request limit**: requests are limited per client address, and answer 429 with `Retry-After` beyond the limit.
+  version: 1.0.0
+  contact:
+    name: RMU Engine (Luis Cabrera)
+    url: https://github.com/labcabrera/rmu-api-spells/issues
+  license:
+    name: GPL-3.0
+    url: https://www.gnu.org/licenses/gpl-3.0.html
+  x-api-id: rmu-api-spells-v1
+  x-audience: internal
+  x-owner-team: rmu-engine
+  x-lifecycle: beta
+tags:
+  - name: Spell lists
+    description: "Spell lists: their realms, type and profession, and who reads and changes them."
+  - name: Spells
+    description: "Spells of a list: level, casting data, effects and alchemy data."
+  - name: Target types
+    description: Kinds of target the area of a spell may name.
+  - name: Alchemy tables
+    description: Failure tables of the alchemical spells and cost multipliers of the power levels.
+servers:
+  - url: http://localhost/api/spells
+    description: Local gateway of rmu-platform
+  - url: http://localhost:3009
+    description: Service started on the host
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/auth
+          tokenUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/token
+          scopes:
+            read: Read
+            write: Write
+    access-token:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    AlchemyFailureRowDto:
+      type: object
+      properties:
+        min:
+          type: number
+          example: 1
+          description: Lowest failure roll of the row
+        max:
+          type:
+            - number
+            - "null"
+          example: 10
+          description: Highest failure roll of the row; null has no limit
+        text:
+          type: string
+          description: Result of the row
+          example: The item is lost
+        serendipity:
+          type: string
+          enum:
+            - minor
+            - major
+          description: A lucky result of the row, minor or major
+      description: "One row of an alchemical failure table: the result for a range of the failure roll."
+      required:
+        - min
+        - max
+        - text
+    PowerLevelsDto:
+      type: object
+      properties:
+        average:
+          type: number
+          example: 1
+          description: Multiplier of an average item
+        superior:
+          type: number
+          example: 1
+          description: Multiplier of a superior item
+        heroic:
+          type: number
+          example: 1
+          description: Multiplier of a heroic item
+        legendary:
+          type: number
+          example: 1
+          description: Multiplier of a legendary item
+        epic:
+          type: number
+          example: 1
+          description: Multiplier of an epic item
+      description: Multiplier of the cost of an enchanted item, by its power level.
+      required:
+        - average
+        - superior
+        - heroic
+        - legendary
+        - epic
+    AlchemyTablesDto:
+      type: object
+      properties:
+        id:
+          type: string
+          enum:
+            - alchemy
+          example: alchemy
+          description: Fixed id of the tables
+        failureTables:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/AlchemyFailureRowDto"
+          description: The ten failure tables by their code (bonus, embedded-entity, general, independent-entity, intelligence, location, organism, potion, power-enhancer, spell-power), each with its rows sorted by min
+        powerLevels:
+          description: Multiplier of the cost in the market value, by power level
+          allOf:
+            - $ref: "#/components/schemas/PowerLevelsDto"
+        version:
+          type: number
+          example: 1
+          description: Version of the tables, which changes when they are imported again
+      description: "The alchemy tables: the failure tables of the alchemical spells and the cost multipliers of the power levels."
+      required:
+        - id
+        - failureTables
+        - powerLevels
+        - version
+    ErrorDto:
+      type: object
+      properties:
+        statusCode:
+          type: number
+          description: HTTP status code
+          example: 404
+        error:
+          type: string
+          description: Error class
+          example: NotFoundError
+        code:
+          type: string
+          description: "Stable error code for clients: not-found, forbidden, validation, bad-request, conflict, version-conflict, duplicate-key..."
+          example: not-found
+        message:
+          description: Error message; a list of messages for request validation errors
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          example: Spell 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f not found
+        timestamp:
+          type: string
+          description: When the error happened
+          example: 2026-10-24T10:00:00.000Z
+        path:
+          type: string
+          description: Request path, without the query string
+          example: /v1/spells/7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+      description: An error of the API.
+      required:
+        - statusCode
+        - error
+        - code
+        - message
+        - timestamp
+        - path
+    SpellListDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Id of the spell list
+          example: 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+        realms:
+          description: "Realms of the list: one, or two for a hybrid profession"
+          example:
+            - channeling
+          type: array
+          items:
+            type: string
+        realm:
+          type: string
+          description: "Deprecated: the first of `realms`"
+          example: channeling
+          deprecated: true
+        type:
+          type: string
+          description: "Type of the spell list: open, closed, base or evil"
+          example: open
+        code:
+          type:
+            - string
+            - "null"
+          description: Stable code of a book list (slug of its name)
+          example: fire-law
+        bookSection:
+          type:
+            - string
+            - "null"
+          description: Section of the rulebook a book list comes from
+          example: "7.2"
+        professionId:
+          type:
+            - string
+            - "null"
+          description: Id of the profession of a `base` list, in the Core API; null in the others
+          example: magician
+        accessType:
+          type: string
+          description: "Who reads the list and its spells: everybody (`public`) or only its owner (`private`)"
+          example: public
+          enum:
+            - public
+            - private
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Origin of the list: `system` (rulebook) lists and their spells are changed only by an admin"
+          example: user
+        owner:
+          type: string
+          description: "Id of the user that created the list: only this user (or an admin) changes it and its spells"
+          example: b3a1c2d4-0000-4000-8000-000000000000
+        createdAt:
+          format: date-time
+          type: string
+          description: Creation time
+          example: 2026-10-24T10:00:00.000Z
+        updatedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+          description: Time of the last change; null if it never changed
+          example: null
+        name:
+          type: string
+          description: Name of the spell list
+          example: Fire Law
+        description:
+          type:
+            - string
+            - "null"
+          description: Description of the spell list; null without one
+          example: Spells that create and control fire
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: Image URL of the spell list; null without one
+          example: https://example.com/images/spell-lists/fire-law.jpg
+        version:
+          type: number
+          description: "Version of optimistic concurrency: send it back in the PATCH to detect a concurrent change"
+          example: 0
+      description: "A spell list: a group of spells of one or two realms that a character learns together."
+      required:
+        - id
+        - realms
+        - realm
+        - type
+        - code
+        - bookSection
+        - accessType
+        - entitySource
+        - owner
+        - createdAt
+        - updatedAt
+        - name
+        - description
+        - imageUrl
+        - version
+    PaginationDto:
+      type: object
+      properties:
+        page:
+          type: number
+          description: Current page number
+          example: 0
+        size:
+          type: number
+          description: Number of items per page
+          example: 10
+        totalElements:
+          type: number
+          description: Total number of elements
+          example: 42
+        totalPages:
+          type: number
+          description: Total number of pages
+          example: 5
+      description: Where a page is in the whole result of a search.
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+    SpellListPageDto:
+      type: object
+      properties:
+        content:
+          description: Spell lists of the page
+          type: array
+          items:
+            $ref: "#/components/schemas/SpellListDto"
+        pagination:
+          description: Page, size and totals of the search
+          allOf:
+            - $ref: "#/components/schemas/PaginationDto"
+      description: A page of spell lists.
+      required:
+        - content
+        - pagination
+    CreateSpellListDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the spell list
+          example: Fire Law
+        realms:
+          type: array
+          description: "Realms of the list: one, or two for the base lists of a hybrid profession. Needed unless the deprecated `realm` is sent"
+          example:
+            - channeling
+          items:
+            type: string
+            enum:
+              - channeling
+              - essence
+              - mentalism
+        realm:
+          type: string
+          enum:
+            - channeling
+            - essence
+            - mentalism
+          description: "Deprecated: use `realms`"
+          deprecated: true
+        type:
+          type: string
+          enum:
+            - open
+            - closed
+            - base
+            - evil
+          description: "Type of the spell list: a `base` list belongs to a profession"
+          example: open
+        code:
+          type: string
+          description: Stable code of a book list (slug of its name)
+          example: fire-law
+        bookSection:
+          type: string
+          description: Section of the rulebook a book list comes from
+          example: "7.2"
+        professionId:
+          type: string
+          description: "Id of the profession of a `base` list, in the Core API: needed for a base list and not allowed in the others"
+          example: magician
+        accessType:
+          type: string
+          description: "Who reads the list and its spells: everybody (`public`) or only its owner (`private`); `public` when omitted"
+          example: public
+          enum:
+            - public
+            - private
+        description:
+          type: string
+          description: Description of the spell list
+          example: Spells that create and control fire
+        imageUrl:
+          type: string
+          description: Image URL of the spell list
+          example: https://example.com/images/spell-lists/fire-law.jpg
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Origin of the list: `system` (rulebook) is for admins only; `user` when omitted"
+          example: user
+      description: The data of a new spell list.
+      required:
+        - name
+        - type
+    UpdateSpellListDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the spell list
+          example: Fire Law
+        realms:
+          type: array
+          description: "Realms of the list: one, or two for a hybrid profession"
+          example:
+            - channeling
+          items:
+            type: string
+            enum:
+              - channeling
+              - essence
+              - mentalism
+        realm:
+          type: string
+          enum:
+            - channeling
+            - essence
+            - mentalism
+          description: "Deprecated: use `realms`"
+          deprecated: true
+        code:
+          type:
+            - string
+            - "null"
+          description: "Code of a book list: an empty string or null clears it"
+        bookSection:
+          type:
+            - string
+            - "null"
+          description: "Section of the rulebook a book list comes from: an empty string or null clears it"
+        type:
+          type: string
+          enum:
+            - open
+            - closed
+            - base
+            - evil
+          description: "Type of the spell list: a `base` list belongs to a profession"
+          example: open
+        professionId:
+          type:
+            - string
+            - "null"
+          description: "Profession id of a base list: an empty string or null clears it"
+          example: magician
+        accessType:
+          type: string
+          description: "Who reads the list and its spells: everybody (`public`) or only its owner (`private`)"
+          example: public
+          enum:
+            - public
+            - private
+        description:
+          type:
+            - string
+            - "null"
+          description: "Description of the spell list: an empty string or null clears it"
+          example: Spells that create and control fire
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: "Image URL of the spell list: an empty string or null clears it"
+          example: https://example.com/images/spell-lists/fire-law.jpg
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Origin of the list: only an admin changes it, and its spells follow; the owner does not change"
+          example: user
+        version:
+          type: number
+          description: Version the client read; when the stored one is different the answer is 409 `version-conflict`
+          example: 3
+      description: "The fields of a spell list to change: the ones that are not sent stay as they are."
+    SpellRangeDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - self
+            - touch
+            - distance
+            - sight
+            - unlimited
+            - varies
+          description: Kind of range
+          example: distance
+        value:
+          type:
+            - number
+            - "null"
+          description: Distance in feet
+          example: 100
+        perLevel:
+          type: boolean
+          description: The distance is per level of the caster
+          example: false
+        increment:
+          type:
+            - number
+            - "null"
+          description: Range increment of a directed spell, in feet
+          example: 25
+        raw:
+          type:
+            - string
+            - "null"
+          description: The range as free text
+          example: 100'
+      description: Range of a spell. Distances are in feet.
+      required:
+        - type
+    SpellAreaDto:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - caster
+            - targets
+            - radius
+            - volume
+            - object
+            - varies
+          description: "Kind of area: the caster, a number of targets, a radius, a volume, an object, or one that varies"
+          example: targets
+        count:
+          type:
+            - number
+            - "null"
+          description: Number of targets
+          example: 1
+        perLevel:
+          type: boolean
+          description: The count or the radius is per level of the caster
+          example: false
+        radius:
+          type:
+            - number
+            - "null"
+          description: Radius in feet
+          example: null
+        dimensions:
+          type:
+            - string
+            - "null"
+          description: Volumes and compound measures, as text
+          example: null
+        targetTypes:
+          description: Kinds of target, from the list of target types
+          example:
+            - person
+          type: array
+          items:
+            type: string
+        raw:
+          type:
+            - string
+            - "null"
+          description: The area as free text
+          example: 1 target
+      description: "Area of effect of a spell: what or how much it reaches. Distances are in feet."
+      required:
+        - kind
+    SpellDurationDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - instant
+            - concentration
+            - fixed
+            - per-level
+            - per-failure
+            - permanent
+            - varies
+            - special
+          description: How the duration is counted
+          example: per-level
+        value:
+          type:
+            - number
+            - "null"
+          description: Amount of time, in units of `scale`
+          example: 1
+        scale:
+          type:
+            - string
+            - "null"
+          enum:
+            - round
+            - minute
+            - hour
+            - day
+            - week
+            - month
+            - year
+            - null
+          description: Unit of time of `value`
+          example: minute
+        perLevel:
+          type:
+            - number
+            - "null"
+          description: "Levels per step: 1 (per level), 5 (per 5 levels)…"
+          example: 1
+        perFailure:
+          type:
+            - number
+            - "null"
+          description: "Points the resistance roll fails by per step: 1, 3, 5, 10"
+          example: null
+        concentration:
+          type: boolean
+          description: Needs concentration
+          example: false
+        raw:
+          type:
+            - string
+            - "null"
+          description: The duration as free text
+          example: 1 min/lvl
+      description: "Duration of a spell: `value` `scale`, per `perLevel` levels of the caster or per `perFailure` points the resistance roll fails by."
+      required:
+        - type
+    SpellResistanceDto:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - none
+            - realm
+            - informational
+            - fear
+            - willing
+          description: Which resistance roll the target makes, or `none`
+          example: realm
+        modifier:
+          type:
+            - number
+            - "null"
+          description: Modifier to the resistance roll
+          example: -20
+        scaling:
+          type: string
+          enum:
+            - all-or-nothing
+            - per-failure
+          description: Whether the effect is whole on a failure (`all-or-nothing`) or grows with the points it fails by (`per-failure`)
+          example: all-or-nothing
+      description: The resistance roll a spell asks of its target.
+      required:
+        - kind
+    SpellModifiersDto:
+      type: object
+      properties:
+        typeCode:
+          type:
+            - string
+            - "null"
+          description: "Type code of the spell: the letter of its type (E, F, I, U or A) and, optionally, the one of its subtype (b, d, m or s)"
+          example: Fm
+        type:
+          type:
+            - string
+            - "null"
+          enum:
+            - alchemical
+            - elemental
+            - force
+            - informational
+            - utility
+            - null
+          description: Type of the spell
+          example: elemental
+        subtype:
+          type:
+            - string
+            - "null"
+          enum:
+            - ball
+            - directed
+            - mental-attack
+            - subconscious
+            - null
+          description: Subtype of the spell
+          example: ball
+        instant:
+          type: boolean
+          description: Instantaneous spell
+          example: false
+        powerPoints:
+          type:
+            - number
+            - "null"
+          description: "Power points it costs: null is the level of the spell, 0 for the spells that cost none"
+          example: null
+        setGroup:
+          type:
+            - string
+            - "null"
+          description: Name of the set of spells it is cast together with
+          example: null
+        range:
+          description: Range of the spell
+          anyOf:
+            - $ref: "#/components/schemas/SpellRangeDto"
+            - type: "null"
+        area:
+          description: Area of effect of the spell
+          anyOf:
+            - $ref: "#/components/schemas/SpellAreaDto"
+            - type: "null"
+        duration:
+          description: Duration of the spell
+          anyOf:
+            - $ref: "#/components/schemas/SpellDurationDto"
+            - type: "null"
+        resistance:
+          description: Resistance roll of the target
+          anyOf:
+            - $ref: "#/components/schemas/SpellResistanceDto"
+            - type: "null"
+      description: "How a spell is cast and what it reaches: type, cost, range, area, duration and resistance roll. Every field is optional."
+    SpellAlchemyEffectDto:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - attack
+            - defense
+            - skill
+            - spell-adder
+            - pp-multiplier
+          description: What the item gains
+          example: attack
+        value:
+          type: number
+          description: Bonus, number of spells or multiplier (1.25 for a pp-multiplier)
+          example: 10
+      description: What an alchemical spell adds to the item it is embedded in.
+      required:
+        - kind
+        - value
+    SpellAlchemyDto:
+      type: object
+      properties:
+        failureTable:
+          type: string
+          enum:
+            - bonus
+            - embedded-entity
+            - general
+            - independent-entity
+            - intelligence
+            - location
+            - organism
+            - potion
+            - power-enhancer
+            - spell-power
+          description: Failure table rolled on when the casting roll of the spell fails
+          example: bonus
+        perItem:
+          type: boolean
+          description: In a batch it is cast once per unit
+          example: false
+        alters:
+          type: boolean
+          description: It creates or alters the base item
+          example: false
+        effect:
+          description: What it adds to the item; null if nothing numeric
+          anyOf:
+            - $ref: "#/components/schemas/SpellAlchemyEffectDto"
+            - type: "null"
+      description: "Alchemy data of a spell: how it is embedded in an item."
+      required:
+        - failureTable
+        - perItem
+        - alters
+    SpellDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Id of the spell
+          example: 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+        spellListId:
+          type: string
+          description: "Id of the spell list: the spell takes its permissions and visibility"
+          example: 1a6b3d4c-5e7f-4c8a-9e2f-7f3c2a9e5b1d
+        name:
+          type: string
+          description: Name of the spell
+          example: Fire Bolt
+        level:
+          type: number
+          description: Level of the spell
+          example: 1
+        modifiers:
+          description: How the spell is cast and what it reaches
+          allOf:
+            - $ref: "#/components/schemas/SpellModifiersDto"
+        basedOn:
+          type:
+            - string
+            - "null"
+          description: Id of the spell it is a variant of ("as X, but…"); null if it is none
+          example: null
+        effects:
+          type: array
+          items:
+            type: object
+            description: One effect of the spell
+          description: "What the spell does to its targets: a list of objects, each with its `kind` (attack, critical, damage, heal, condition, modifier, afflict, cure, dispel, protection, summon, movement, information, creation, illusion, transformation or narrative), `appliesTo` (self, target or area), `requiresFailedRr` and the fields of its kind"
+        alchemy:
+          description: "Alchemy data: how the spell is embedded in an item; null if it is not alchemical"
+          anyOf:
+            - $ref: "#/components/schemas/SpellAlchemyDto"
+            - type: "null"
+        accessType:
+          type: string
+          description: Access type of the spell. Who reads the spell depends on its list; this one only counts if the list no longer exists
+          example: public
+          enum:
+            - public
+            - private
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Origin of the spell: that of its list. `system` (rulebook) spells are changed only by an admin"
+          example: user
+        owner:
+          type: string
+          description: Id of the user that created the spell
+          example: b3a1c2d4-0000-4000-8000-000000000000
+        createdAt:
+          format: date-time
+          type: string
+          description: Creation time
+          example: 2026-10-24T10:00:00.000Z
+        updatedAt:
+          format: date-time
+          type: string
+          description: Time of the last change; missing if it never changed
+          example: 2026-10-24T11:00:00.000Z
+        description:
+          type: string
+          description: Description of the spell
+          example: A bolt of fire shot at one target
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: Image URL of the spell; null when it shows the image of its list
+          example: https://example.com/images/spells/fire-bolt.jpg
+        version:
+          type: number
+          description: "Version of optimistic concurrency: send it back in the PATCH to detect a concurrent change"
+          example: 0
+      description: A spell of a spell list.
+      required:
+        - id
+        - spellListId
+        - name
+        - level
+        - modifiers
+        - basedOn
+        - effects
+        - alchemy
+        - accessType
+        - entitySource
+        - owner
+        - createdAt
+        - imageUrl
+        - version
+    SpellPageDto:
+      type: object
+      properties:
+        content:
+          description: Spells of the page
+          type: array
+          items:
+            $ref: "#/components/schemas/SpellDto"
+        pagination:
+          description: Page, size and totals of the search
+          allOf:
+            - $ref: "#/components/schemas/PaginationDto"
+      description: A page of spells.
+      required:
+        - content
+        - pagination
+    CreateSpellDto:
+      type: object
+      properties:
+        spellListId:
+          type: string
+          description: "Id of the spell list: one of the lists of the user (or any list for an admin)"
+          example: 7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+        name:
+          type: string
+          description: Name of the spell
+          example: Fire Bolt
+        level:
+          type: number
+          description: Level of the spell
+          example: 1
+          minimum: 1
+        modifiers:
+          description: How the spell is cast and what it reaches; what is not sent stays empty
+          allOf:
+            - $ref: "#/components/schemas/SpellModifiersDto"
+        basedOn:
+          type:
+            - string
+            - "null"
+          description: Id of the spell it is a variant of ("as X, but…"), which must exist
+          example: null
+        effects:
+          type: array
+          items:
+            type: object
+            description: One effect of the spell
+          description: "What the spell does to its targets: a list of objects, each with its `kind` (attack, critical, damage, heal, condition, modifier, afflict, cure, dispel, protection, summon, movement, information, creation, illusion, transformation or narrative), `appliesTo` (self, target or area), `requiresFailedRr` and the fields of its kind"
+        alchemy:
+          description: "Alchemy data: how the spell is embedded in an item; null or missing if it is not alchemical"
+          anyOf:
+            - $ref: "#/components/schemas/SpellAlchemyDto"
+            - type: "null"
+        accessType:
+          type: string
+          description: Access type of the spell; who reads a spell depends on its list. `public` when omitted
+          example: public
+          enum:
+            - public
+            - private
+        description:
+          type: string
+          description: Description of the spell
+          example: A bolt of fire shot at one target
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: Image URL of the spell; without one it shows the image of its list
+          example: https://example.com/images/spells/fire-bolt.jpg
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Ignored: a spell takes the origin of its list"
+          example: user
+      description: The data of a new spell.
+      required:
+        - spellListId
+        - name
+        - level
+        - modifiers
+    UpdateSpellDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the spell
+          example: Fire Bolt
+        level:
+          type: number
+          description: Level of the spell
+          example: 1
+          minimum: 1
+        spellListId:
+          type: string
+          description: "List the spell moves to: it must exist and be one of the lists of the user"
+        modifiers:
+          description: "Modifiers to change: the fields sent replace the stored ones (null clears one), the others stay"
+          allOf:
+            - $ref: "#/components/schemas/SpellModifiersDto"
+        basedOn:
+          type:
+            - string
+            - "null"
+          description: 'Id of the spell it is a variant of ("as X, but…"): null clears it'
+        effects:
+          type: array
+          items:
+            type: object
+            description: One effect of the spell
+          description: "What the spell does to its targets, as in the creation: the list sent replaces every effect"
+        alchemy:
+          description: "Alchemy data: the object sent replaces the stored one, null clears it"
+          anyOf:
+            - $ref: "#/components/schemas/SpellAlchemyDto"
+            - type: "null"
+        accessType:
+          type: string
+          description: Access type of the spell; who reads a spell depends on its list
+          example: public
+          enum:
+            - public
+            - private
+        description:
+          type:
+            - string
+            - "null"
+          description: "Description of the spell: an empty string or null clears it"
+          example: A bolt of fire shot at one target
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: "Image URL of the spell: an empty string or null clears it"
+          example: https://example.com/images/spells/fire-bolt.jpg
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Origin of a spell whose list no longer exists, admin only for `system`. A spell of a list follows it: sending it is a 400 (spell-source-follows-list)"
+          example: user
+        version:
+          type: number
+          description: Version the client read; when the stored one is different the answer is 409 `version-conflict`
+          example: 3
+      description: "The fields of a spell to change: the ones that are not sent stay as they are."
+externalDocs:
+  description: Project documentation
+  url: https://github.com/labcabrera/rmu-api-spells/tree/master/docs
